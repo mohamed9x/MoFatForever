@@ -1,0 +1,225 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account credentials (hashed) and profile info",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "username": { "type": "string" },
+        "displayName": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "passwordSalt": { "type": "string" },
+        "recoveryQuestion": { "type": "string" },
+        "recoveryAnswerHash": { "type": "string" },
+        "role": { "type": "string", "enum": ["user"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "username", "displayName", "passwordHash", "passwordSalt", "recoveryQuestion", "recoveryAnswerHash", "role", "createdAt", "updatedAt"]
+    },
+    "NoteItem": {
+      "title": "NoteItem",
+      "description": "Personal romantic note",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "colorHex": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "colorHex", "pinned", "createdAt", "updatedAt"]
+    },
+    "AlbumPhoto": {
+      "title": "AlbumPhoto",
+      "description": "Photo album item referencing a local picker, camera, or edited URI",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "caption": { "type": "string" },
+        "uriString": { "type": "string" },
+        "sourceType": { "type": "string", "enum": ["PICKER", "CAMERA", "EDITOR", "BUNDLED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "caption", "uriString", "sourceType", "createdAt", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "Special memory record",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "story": { "type": "string" },
+        "dateLabel": { "type": "string" },
+        "place": { "type": "string" },
+        "mood": { "type": "string" },
+        "photoUri": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "story", "dateLabel", "place", "mood", "createdAt", "updatedAt"]
+    },
+    "MomentItem": {
+      "title": "MomentItem",
+      "description": "Important milestone moment with date counter",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "subtitle": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "category": { "type": "string" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "subtitle", "dateIso", "category", "pinned", "createdAt", "updatedAt"]
+    },
+    "CalendarEventItem": {
+      "title": "CalendarEventItem",
+      "description": "Calendar holiday, Eid, occasion, or custom reminder",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "details": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "category": { "type": "string", "enum": ["HOLIDAY", "EID", "ROMANTIC", "REMINDER"] },
+        "reminderEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "details", "dateIso", "category", "reminderEnabled", "createdAt", "updatedAt"]
+    },
+    "DailyTaskItem": {
+      "title": "DailyTaskItem",
+      "description": "Daily task checklist item",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "priority": { "type": "string", "enum": ["HIGH", "MEDIUM", "LOW"] },
+        "category": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "dueDateIso": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "priority", "category", "completed", "dueDateIso", "createdAt", "updatedAt"]
+    },
+    "DiaryEntryItem": {
+      "title": "DiaryEntryItem",
+      "description": "Personal daily / two-day diary entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "dateIso": { "type": "string" },
+        "daySlot": { "type": "string", "enum": ["TODAY", "YESTERDAY", "ARCHIVE"] },
+        "mood": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "body", "dateIso", "daySlot", "mood", "createdAt", "updatedAt"]
+    },
+    "ChatCodeEntry": {
+      "title": "ChatCodeEntry",
+      "description": "User-saved partner room code entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "roomId": { "type": "string" },
+        "partnerName": { "type": "string" },
+        "codeHint": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "roomId", "partnerName", "codeHint", "createdAt", "updatedAt"]
+    },
+    "QuranBookmark": {
+      "title": "QuranBookmark",
+      "description": "Saved Quran Surah/Ayah reading bookmark",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "surahNumber": { "type": "integer" },
+        "surahName": { "type": "string" },
+        "ayahNumber": { "type": "integer" },
+        "note": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "surahNumber", "surahName", "ayahNumber", "note", "createdAt", "updatedAt"]
+    },
+    "AppCustomization": {
+      "title": "AppCustomization",
+      "description": "Editable app title, welcome text, theme preset, background mode, and section names",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "appTitle": { "type": "string" },
+        "welcomeTitle": { "type": "string" },
+        "welcomeSubtitle": { "type": "string" },
+        "loveBanner": { "type": "string" },
+        "themePreset": { "type": "string", "enum": ["VELVET_ROSE", "MIDNIGHT_GOLD", "SOFT_BLUSH", "ROYAL_WINE"] },
+        "animationMode": { "type": "string", "enum": ["ALL", "HEARTS", "PETALS", "STARS"] },
+        "sectionTitles": { "type": "object" },
+        "hiddenSections": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "appTitle", "welcomeTitle", "welcomeSubtitle", "loveBanner", "themePreset", "animationMode", "createdAt", "updatedAt"]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "Secret-code chat room metadata keyed by SHA-256 hash of code",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "creatorId": { "type": "string" },
+        "title": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "creatorId", "title", "memberUids", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Love message inside a secret-code chat room",
+      "type": "object",
+      "properties": {
+        "roomId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "text": { "type": "string" },
+        "moodEmoji": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["roomId", "senderId", "senderName", "text", "moodEmoji", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "User profile and hashed app login credentials" },
+    "/users/{userId}/notes/{noteId}": { "schema": { "$ref": "#/entities/NoteItem" }, "description": "Personal notes" },
+    "/users/{userId}/albumPhotos/{photoId}": { "schema": { "$ref": "#/entities/AlbumPhoto" }, "description": "Photo album references" },
+    "/users/{userId}/memories/{memoryId}": { "schema": { "$ref": "#/entities/MemoryItem" }, "description": "Memories" },
+    "/users/{userId}/moments/{momentId}": { "schema": { "$ref": "#/entities/MomentItem" }, "description": "Important moments" },
+    "/users/{userId}/events/{eventId}": { "schema": { "$ref": "#/entities/CalendarEventItem" }, "description": "Calendar events & reminders" },
+    "/users/{userId}/tasks/{taskId}": { "schema": { "$ref": "#/entities/DailyTaskItem" }, "description": "Daily tasks" },
+    "/users/{userId}/diary/{entryId}": { "schema": { "$ref": "#/entities/DiaryEntryItem" }, "description": "Diary entries" },
+    "/users/{userId}/chatCodes/{codeId}": { "schema": { "$ref": "#/entities/ChatCodeEntry" }, "description": "Saved secret chat room codes" },
+    "/users/{userId}/quranBookmarks/{bookmarkId}": { "schema": { "$ref": "#/entities/QuranBookmark" }, "description": "Quran bookmarks" },
+    "/users/{userId}/appSettings/{settingId}": { "schema": { "$ref": "#/entities/AppCustomization" }, "description": "App customization & admin panel edits" },
+    "/chatRooms/{roomId}": { "schema": { "$ref": "#/entities/ChatRoom" }, "description": "Secret-code chat room metadata" },
+    "/chatRooms/{roomId}/messages/{messageId}": { "schema": { "$ref": "#/entities/ChatMessage" }, "description": "Love messages in secret-code chat room" }
+  }
+}

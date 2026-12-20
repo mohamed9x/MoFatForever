@@ -1,0 +1,418 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidOptString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId == request.auth.uid &&
+        data.username is string && data.username.size() >= 2 && data.username.size() <= 60 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+        isValidOptString(data, 'email', 160) &&
+        isValidOptString(data, 'phoneNumber', 32) &&
+        data.passwordHash is string && data.passwordHash.size() >= 16 && data.passwordHash.size() <= 128 &&
+        data.passwordSalt is string && data.passwordSalt.size() >= 8 && data.passwordSalt.size() <= 64 &&
+        data.recoveryQuestion is string && data.recoveryQuestion.size() >= 2 && data.recoveryQuestion.size() <= 200 &&
+        data.recoveryAnswerHash is string && data.recoveryAnswerHash.size() >= 16 && data.recoveryAnswerHash.size() <= 128 &&
+        data.role == 'user' &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNote(data) {
+      return data.userId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.content is string && data.content.size() <= 5000 &&
+        data.colorHex is string && data.colorHex.size() >= 4 && data.colorHex.size() <= 16 &&
+        data.pinned is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAlbumPhoto(data) {
+      return data.userId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.caption is string && data.caption.size() <= 600 &&
+        data.uriString is string && data.uriString.size() >= 1 && data.uriString.size() <= 1000 &&
+        data.sourceType in ['PICKER', 'CAMERA', 'EDITOR', 'BUNDLED'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMemory(data) {
+      return data.userId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.story is string && data.story.size() <= 4000 &&
+        data.dateLabel is string && data.dateLabel.size() <= 60 &&
+        data.place is string && data.place.size() <= 150 &&
+        data.mood is string && data.mood.size() <= 60 &&
+        isValidOptString(data, 'photoUri', 1000) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMoment(data) {
+      return data.userId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.subtitle is string && data.subtitle.size() <= 400 &&
+        data.dateIso is string && data.dateIso.size() >= 8 && data.dateIso.size() <= 32 &&
+        data.category is string && data.category.size() <= 60 &&
+        data.pinned is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCalendarEvent(data) {
+      return data.userId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.details is string && data.details.size() <= 800 &&
+        data.dateIso is string && data.dateIso.size() >= 8 && data.dateIso.size() <= 32 &&
+        data.category in ['HOLIDAY', 'EID', 'ROMANTIC', 'REMINDER'] &&
+        data.reminderEnabled is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDailyTask(data) {
+      return data.userId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+        data.priority in ['HIGH', 'MEDIUM', 'LOW'] &&
+        data.category is string && data.category.size() <= 60 &&
+        data.completed is bool &&
+        data.dueDateIso is string && data.dueDateIso.size() <= 32 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDiaryEntry(data) {
+      return data.userId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+        data.body is string && data.body.size() <= 6000 &&
+        data.dateIso is string && data.dateIso.size() >= 8 && data.dateIso.size() <= 32 &&
+        data.daySlot in ['TODAY', 'YESTERDAY', 'ARCHIVE'] &&
+        data.mood is string && data.mood.size() <= 60 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatCode(data) {
+      return data.userId == request.auth.uid &&
+        isValidId(data.roomId) &&
+        data.partnerName is string && data.partnerName.size() >= 1 && data.partnerName.size() <= 80 &&
+        data.codeHint is string && data.codeHint.size() >= 1 && data.codeHint.size() <= 40 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidQuranBookmark(data) {
+      return data.userId == request.auth.uid &&
+        data.surahNumber is int && data.surahNumber >= 1 && data.surahNumber <= 114 &&
+        data.surahName is string && data.surahName.size() >= 1 && data.surahName.size() <= 80 &&
+        data.ayahNumber is int && data.ayahNumber >= 1 && data.ayahNumber <= 286 &&
+        data.note is string && data.note.size() <= 300 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidNotification(data) {
+      return data.userId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+        data.message is string && data.message.size() <= 600 &&
+        data.category in ['ACTIVITY', 'MESSAGE', 'REMINDER', 'SYSTEM'] &&
+        data.targetSectionId is string && data.targetSectionId.size() <= 40 &&
+        data.isRead is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAppCustomization(data) {
+      return data.userId == request.auth.uid &&
+        data.appTitle is string && data.appTitle.size() >= 1 && data.appTitle.size() <= 60 &&
+        data.welcomeTitle is string && data.welcomeTitle.size() >= 1 && data.welcomeTitle.size() <= 160 &&
+        data.welcomeSubtitle is string && data.welcomeSubtitle.size() <= 300 &&
+        data.loveBanner is string && data.loveBanner.size() <= 300 &&
+        data.themePreset in ['VELVET_ROSE', 'MIDNIGHT_GOLD', 'SOFT_BLUSH', 'ROYAL_WINE'] &&
+        data.animationMode in ['ALL', 'HEARTS', 'PETALS', 'STARS'] &&
+        (!('sectionTitles' in data) || data.sectionTitles is map) &&
+        (!('hiddenSections' in data) || (data.hiddenSections is list && data.hiddenSections.size() <= 20 && (data.hiddenSections.size() == 0 || data.hiddenSections[0] is string))) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatRoom(data, roomId) {
+      return data.roomId == roomId &&
+        data.creatorId is string && data.creatorId.size() >= 1 && data.creatorId.size() <= 128 &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+        data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 50 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data, roomId) {
+      return data.roomId == roomId &&
+        data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 80 &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 2000 &&
+        data.moodEmoji is string && data.moodEmoji.size() <= 16 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    // --- User Profile & Private Subcollections ---
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'username', 'displayName', 'passwordHash', 'passwordSalt', 'recoveryQuestion', 'recoveryAnswerHash', 'role', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'username', 'displayName', 'email', 'phoneNumber', 'passwordHash', 'passwordSalt', 'recoveryQuestion', 'recoveryAnswerHash', 'role', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().role == existing().role &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['username', 'displayName', 'email', 'phoneNumber', 'passwordHash', 'passwordSalt', 'recoveryQuestion', 'recoveryAnswerHash', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(noteId) &&
+          incoming().keys().hasAll(['userId', 'title', 'content', 'colorHex', 'pinned', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'content', 'colorHex', 'pinned', 'createdAt', 'updatedAt']) &&
+          isValidNote(incoming());
+        allow update: if isOwner(userId) && isValidId(noteId) &&
+          isValidNote(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'colorHex', 'pinned', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /albumPhotos/{photoId} {
+        allow get: if isOwner(userId) && isValidId(photoId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(photoId) &&
+          incoming().keys().hasAll(['userId', 'title', 'caption', 'uriString', 'sourceType', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'caption', 'uriString', 'sourceType', 'createdAt', 'updatedAt']) &&
+          isValidAlbumPhoto(incoming());
+        allow update: if isOwner(userId) && isValidId(photoId) &&
+          isValidAlbumPhoto(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'uriString', 'sourceType', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(photoId);
+      }
+
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(memoryId) &&
+          incoming().keys().hasAll(['userId', 'title', 'story', 'dateLabel', 'place', 'mood', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'story', 'dateLabel', 'place', 'mood', 'photoUri', 'createdAt', 'updatedAt']) &&
+          isValidMemory(incoming());
+        allow update: if isOwner(userId) && isValidId(memoryId) &&
+          isValidMemory(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'story', 'dateLabel', 'place', 'mood', 'photoUri', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      match /moments/{momentId} {
+        allow get: if isOwner(userId) && isValidId(momentId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(momentId) &&
+          incoming().keys().hasAll(['userId', 'title', 'subtitle', 'dateIso', 'category', 'pinned', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'subtitle', 'dateIso', 'category', 'pinned', 'createdAt', 'updatedAt']) &&
+          isValidMoment(incoming());
+        allow update: if isOwner(userId) && isValidId(momentId) &&
+          isValidMoment(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'subtitle', 'dateIso', 'category', 'pinned', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(momentId);
+      }
+
+      match /events/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(eventId) &&
+          incoming().keys().hasAll(['userId', 'title', 'details', 'dateIso', 'category', 'reminderEnabled', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'details', 'dateIso', 'category', 'reminderEnabled', 'createdAt', 'updatedAt']) &&
+          isValidCalendarEvent(incoming());
+        allow update: if isOwner(userId) && isValidId(eventId) &&
+          isValidCalendarEvent(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'details', 'dateIso', 'category', 'reminderEnabled', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+          incoming().keys().hasAll(['userId', 'title', 'priority', 'category', 'completed', 'dueDateIso', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'priority', 'category', 'completed', 'dueDateIso', 'createdAt', 'updatedAt']) &&
+          isValidDailyTask(incoming());
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+          isValidDailyTask(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'priority', 'category', 'completed', 'dueDateIso', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /diary/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(entryId) &&
+          incoming().keys().hasAll(['userId', 'title', 'body', 'dateIso', 'daySlot', 'mood', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'body', 'dateIso', 'daySlot', 'mood', 'createdAt', 'updatedAt']) &&
+          isValidDiaryEntry(incoming());
+        allow update: if isOwner(userId) && isValidId(entryId) &&
+          isValidDiaryEntry(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'body', 'dateIso', 'daySlot', 'mood', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(entryId);
+      }
+
+      match /chatCodes/{codeId} {
+        allow get: if isOwner(userId) && isValidId(codeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(codeId) &&
+          incoming().keys().hasAll(['userId', 'roomId', 'partnerName', 'codeHint', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'roomId', 'partnerName', 'codeHint', 'createdAt', 'updatedAt']) &&
+          isValidChatCode(incoming());
+        allow update: if isOwner(userId) && isValidId(codeId) &&
+          isValidChatCode(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().roomId == existing().roomId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['partnerName', 'codeHint', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(codeId);
+      }
+
+      match /quranBookmarks/{bookmarkId} {
+        allow get: if isOwner(userId) && isValidId(bookmarkId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(bookmarkId) &&
+          incoming().keys().hasAll(['userId', 'surahNumber', 'surahName', 'ayahNumber', 'note', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'surahNumber', 'surahName', 'ayahNumber', 'note', 'createdAt', 'updatedAt']) &&
+          isValidQuranBookmark(incoming());
+        allow update: if isOwner(userId) && isValidId(bookmarkId) &&
+          isValidQuranBookmark(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['surahNumber', 'surahName', 'ayahNumber', 'note', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(bookmarkId);
+      }
+
+      match /notifications/{notificationId} {
+        allow get: if isOwner(userId) && isValidId(notificationId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(notificationId) &&
+          incoming().keys().hasAll(['userId', 'title', 'message', 'category', 'targetSectionId', 'isRead', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'message', 'category', 'targetSectionId', 'isRead', 'createdAt', 'updatedAt']) &&
+          isValidNotification(incoming());
+        allow update: if isOwner(userId) && isValidId(notificationId) &&
+          isValidNotification(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'message', 'category', 'targetSectionId', 'isRead', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(notificationId);
+      }
+
+      match /appSettings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(settingId) &&
+          incoming().keys().hasAll(['userId', 'appTitle', 'welcomeTitle', 'welcomeSubtitle', 'loveBanner', 'themePreset', 'animationMode', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'appTitle', 'welcomeTitle', 'welcomeSubtitle', 'loveBanner', 'themePreset', 'animationMode', 'sectionTitles', 'hiddenSections', 'createdAt', 'updatedAt']) &&
+          isValidAppCustomization(incoming());
+        allow update: if isOwner(userId) && isValidId(settingId) &&
+          isValidAppCustomization(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['appTitle', 'welcomeTitle', 'welcomeSubtitle', 'loveBanner', 'themePreset', 'animationMode', 'sectionTitles', 'hiddenSections', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(settingId);
+      }
+    }
+
+    // --- Secret-Code Love Chat Rooms (No global list!) ---
+    match /chatRooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId);
+      allow list: if false;
+      allow create: if isSignedIn() && isValidId(roomId) &&
+        incoming().keys().hasAll(['roomId', 'creatorId', 'title', 'memberUids', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['roomId', 'creatorId', 'title', 'memberUids', 'createdAt', 'updatedAt']) &&
+        incoming().creatorId == request.auth.uid &&
+        request.auth.uid in incoming().memberUids &&
+        isValidChatRoom(incoming(), roomId);
+      allow update: if isSignedIn() && isValidId(roomId) &&
+        isValidChatRoom(incoming(), roomId) &&
+        incoming().roomId == existing().roomId &&
+        incoming().creatorId == existing().creatorId &&
+        incoming().createdAt == existing().createdAt && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']) &&
+            request.auth.uid in incoming().memberUids) ||
+          (existing().creatorId == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['title', 'memberUids', 'updatedAt']))
+        );
+      allow delete: if isSignedIn() && isValidId(roomId) && existing().creatorId == request.auth.uid;
+
+      match /messages/{messageId} {
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(messageId) &&
+          resource.data.roomId == roomId;
+        allow list: if isSignedIn() && resource.data.roomId == roomId;
+        allow create: if isSignedIn() && isValidId(roomId) && isValidId(messageId) &&
+          incoming().keys().hasAll(['roomId', 'senderId', 'senderName', 'text', 'moodEmoji', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['roomId', 'senderId', 'senderName', 'text', 'moodEmoji', 'createdAt', 'updatedAt']) &&
+          incoming().senderId == request.auth.uid &&
+          isValidChatMessage(incoming(), roomId);
+        allow update: if isSignedIn() && isValidId(roomId) && isValidId(messageId) &&
+          isValidChatMessage(incoming(), roomId) &&
+          existing().senderId == request.auth.uid &&
+          incoming().roomId == existing().roomId &&
+          incoming().senderId == existing().senderId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['text', 'moodEmoji', 'updatedAt']);
+        allow delete: if isSignedIn() && isValidId(roomId) && isValidId(messageId) &&
+          existing().senderId == request.auth.uid;
+      }
+    }
+  }
+}
